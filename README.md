@@ -129,8 +129,10 @@ The job should fail if any of its steps fail.
 Once you've successfully completed your project, you need to submit the following:
 
 1. The `deploy.yml` workflow file
-2. The link to your repository
-3. The link to your published knowledge base website on GitHub pages
+2. The link to your repository:
+https://github.com/nagwgi87/nagwgi87-LearningGHActions-Project 
+3. The link to your published knowledge base website on GitHub pages:
+https://nagwgi87.github.io/nagwgi87-LearningGHActions-Project/
 
 ## Project Structure
 
