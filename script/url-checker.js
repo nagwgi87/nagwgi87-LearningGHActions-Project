@@ -94,7 +94,7 @@ const checkUrl = async (url) => {
         const response = await axios.get(url, { timeoutSeconds });
         console.log(`${response.status} - ${url}`);
     }
-    catch (error) {
+    catch {
         console
             .error(`404 - ${url}`);
         exit(1);
