@@ -33,10 +33,12 @@ jobs:
         with:
           node-version: "24"
           cache: npm
+
       - name: Install dependencies
         run: npm ci
+
       - name: Run all the linters
-        uses: super-linter/super-linter@v8.7.0
+        uses: super-linter/super-linter/slim@v8.7.0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           VALIDATE_ALL_CODEBASE: true
@@ -44,7 +46,7 @@ jobs:
           VALIDATE_JSON: true
           VALIDATE_YAML: true
       - name: Run the script in the folder script/**
-        run: node scripts/url-checker.js -t "$URL_CHECKER_TIMEOUT"
+        run: node script/url-checker.js -t "$URL_CHECKER_TIMEOUT"
         env:
           URL_CHECKER_TIMEOUT: ${{ vars.URL_CHECKER_TIMEOUT }}
   
