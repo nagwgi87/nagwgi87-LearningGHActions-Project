@@ -1,0 +1,95 @@
+
+name: deploy
+on:
+  push:
+    branches:
+      - main
+    paths-ignore:
+      - '**/.gitignore'
+      - '**/README.md'
+      - '**/CONTRIBUTING.md'
+      - '**/LICENSE.txt'
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: checkout repository
+        uses: actions/checkout@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "18"
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Run all the linters
+        uses: super-linter/super-linter@v8.7.0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VALIDATE_ALL_CODEBASE: true
+          VALIDATE_JAVASCRIPT_ES: true
+          VALIDATE_JSON: true
+          VALIDATE_HTML: true
+          VALIDATE_YAML: true
+      - name: Run the script in the folder script/**
+        run: node scripts/url-checker.js -t "$URL_CHECKER_TIMEOUT"
+        env:
+          URL_CHECKER_TIMEOUT: ${{ vars.URL_CHECKER_TIMEOUT }}
+  
+  build:
+    runs-on: ubuntu-latest
+    needs: test
+    steps:
+      - name: checkout repository
+        uses: actions/checkout@v4
+      - name: setup pages
+        uses: actions/configure-pages@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "18"
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Build website with 11ty
+        run: npx @11ty/eleventy
+        env:
+          PATH_PREFIX: "/${{ github.event.repository.name }}/"
+      - name: upload build artifact
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site/
+  deploy:
+    runs-on: ubuntu-latest
+    needs: build
+    permissions:
+      pages: write
+      id-token: write
+      issues: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: deploy site to github Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
+      - name: create a new issue
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          DEPLOY_STATUS: ${{ steps.deployment.outcome }}
+          PAGE_URL: ${{ steps.deployment.outputs.page_url }}
+        run: |
+          gh issue create \
+            --title "$(date +'%Y-%m-%d') - Deployment: $DEPLOY_STATUS" --body "URL: $PAGE_URL"
